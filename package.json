@@ -1,0 +1,67 @@
+{
+  "name": "twiggy",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "setup": "tsx scripts/init-env.ts && npm run db:start && npm run db:migrate",
+    "db:start": "tsx scripts/db.ts start",
+    "db:stop": "tsx scripts/db.ts stop",
+    "db:status": "tsx scripts/db.ts status",
+    "db:generate": "prisma generate --schema packages/database/prisma/schema.prisma",
+    "db:migrate": "tsx scripts/with-env.ts prisma migrate deploy --schema packages/database/prisma/schema.prisma",
+    "db:migrate:dev": "tsx scripts/with-env.ts prisma migrate dev --schema packages/database/prisma/schema.prisma",
+    "postinstall": "prisma generate --schema packages/database/prisma/schema.prisma",
+    "seed": "tsx scripts/seed.ts",
+    "seed:dev": "tsx scripts/seed.ts --fixtures",
+    "dev:api": "tsx watch --clear-screen=false apps/commerce-api/src/main.ts",
+    "dev:mcp": "tsx watch --clear-screen=false apps/mcp-server/src/main.ts",
+    "dev:genie": "npm run dev -w @twiggy/genie",
+    "dev": "concurrently -k -n api,mcp,genie -c green,cyan,yellow npm:dev:api npm:dev:mcp npm:dev:genie",
+    "build": "npm run build -w @twiggy/genie",
+    "start:api": "tsx apps/commerce-api/src/main.ts",
+    "start:mcp": "tsx apps/mcp-server/src/main.ts",
+    "start:genie": "npm run start -w @twiggy/genie",
+    "start": "concurrently -k -n api,mcp,genie npm:start:api npm:start:mcp npm:start:genie",
+    "test:live": "tsx test/live/run.ts",
+    "test:voice": "tsx scripts/voice.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p apps/genie/tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:browser": "npm run build && vitest run --config vitest.browser.config.ts",
+    "evaluate": "tsx scripts/evaluate.ts",
+    "token": "tsx scripts/token.ts",
+    "inspector": "npx @modelcontextprotocol/inspector@0.22.0"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.23.0",
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "@prisma/client": "6.19.3",
+    "concurrently": "9.2.5",
+    "csv-parse": "7.0.3",
+    "dotenv": "18.0.10",
+    "embedded-postgres": "17.12.0-beta.19",
+    "express": "5.3.0",
+    "express-rate-limit": "8.7.6",
+    "helmet": "8.3.1",
+    "jose": "6.3.1",
+    "openai": "6.49.0",
+    "prisma": "6.19.3",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.6",
+    "@types/node": "20.19.43",
+    "@types/pg": "8.23.1",
+    "pg": "8.23.1",
+    "playwright-core": "1.66.1",
+    "vitest": "4.1.12"
+  }
+}
