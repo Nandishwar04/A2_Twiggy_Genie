@@ -1,0 +1,615 @@
+{
+  "suite": "genie-live-browser",
+  "format": 1,
+  "mode": "live",
+  "started_at": "2026-12-21T16:57:31.985Z",
+  "requested_model": "gpt-6.1-terra",
+  "max_output_tokens": 3000,
+  "catalogue": "data",
+  "planned": 2,
+  "updated_at": "2026-12-21T16:57:51.353Z",
+  "summary": {
+    "planned": 2,
+    "finished": 2,
+    "pass": 2,
+    "fail": 0,
+    "blocked": 0,
+    "real_model_proven": 2
+  },
+  "budget": {
+    "limit_usd": 0.25,
+    "charged_usd": 0.006646700000000002,
+    "estimated_usd": 0.006646700000000002,
+    "precaution_usd": 0,
+    "requests": 9,
+    "refused": 0,
+    "stopped": null,
+    "refusals": [],
+    "actual_billing_usd": null,
+    "note": "charged_usd counts against the limit and includes full reservations where usage is unknown. estimated_usd is reported tokens x list prices. Neither is a bill: compare with the provider's usage page."
+  },
+  "conditions": [
+    "Production build of Genie in Chrome, with the real Commerce API and MCP server code, on a private database schema and the real clock.",
+    "New test users only. No customer account or running service was used.",
+    "The only change to a model request: max_output_tokens is at most 3000 (Genie asks for 16000), so that its cost can be bounded. Failed requests are not repeated."
+  ],
+  "results": [
+    {
+      "id": 1,
+      "title": "Real-model streaming",
+      "status": "PASS",
+      "reason": "4 assertions held",
+      "started_at": "2026-12-21T16:57:33.608Z",
+      "latency_ms": 5916,
+      "turn_latency_ms": [
+        5355
+      ],
+      "provider": {
+        "classification": "real",
+        "why": "1 responses with ids and model names from api.openai.com, matching ModelResponse",
+        "name": "openai",
+        "models": [
+          "gpt-6.1-terra"
+        ],
+        "responses": [
+          {
+            "request": 1,
+            "at": "2026-12-21T16:57:34.141Z",
+            "endpoint": "api.openai.com",
+            "requested_model": "gpt-6.1-terra",
+            "status": "completed",
+            "http_status": 200,
+            "response_id": "resp_0ba707bd29bdccad016b295a7f600487d0aa419e728266720c",
+            "model": "gpt-6.1-terra",
+            "request_id": "req_a490d0f321e2408e910896bf0e811fb5",
+            "usage": {
+              "input": 3,
+              "cacheRead": 0,
+              "cacheWrite": 1910,
+              "output": 141
+            },
+            "first_byte_ms": 2763,
+            "latency_ms": 5295,
+            "turn_id": "103ab39a-d8eb-4f1d-861f-ea1fdb273b3a",
+            "reserved_usd": 0.02109625,
+            "charged_usd": 0.0030955,
+            "estimated_usd": 0.0030955
+          }
+        ]
+      },
+      "conversation_ids": [
+        "e16904bf-80f0-4847-bba8-d69c7badf84d"
+      ],
+      "turn_ids": [
+        "103ab39a-d8eb-4f1d-861f-ea1fdb273b3a"
+      ],
+      "tool_calls": [],
+      "assertions": {
+        "browser": [
+          {
+            "kind": "browser",
+            "what": "Stop is offered while the reply is written",
+            "ok": true
+          },
+          {
+            "kind": "browser",
+            "what": "the reply grew in at least three steps",
+            "ok": true,
+            "detail": "28 steps, 19 to 663 characters"
+          },
+          {
+            "kind": "browser",
+            "what": "the page had no errors",
+            "ok": true
+          }
+        ],
+        "database": [
+          {
+            "kind": "database",
+            "what": "the whole reply is stored",
+            "ok": true,
+            "detail": "665 characters"
+          }
+        ]
+      },
+      "usage": {
+        "input": 3,
+        "cache_read": 0,
+        "cache_write": 1910,
+        "output": 141,
+        "responses_without_usage": 0
+      },
+      "cost": {
+        "estimated_usd": 0.0030955,
+        "charged_usd": 0.0030955,
+        "is_invoice": false
+      }
+    },
+    {
+      "id": 8,
+      "title": "Rejecting and approving",
+      "status": "PASS",
+      "reason": "12 assertions held",
+      "started_at": "2026-12-21T16:57:39.524Z",
+      "latency_ms": 11643,
+      "turn_latency_ms": [
+        4785,
+        1153,
+        2584,
+        2447
+      ],
+      "provider": {
+        "classification": "real",
+        "why": "8 responses with ids and model names from api.openai.com, matching ModelResponse",
+        "name": "openai",
+        "models": [
+          "gpt-6.1-terra"
+        ],
+        "responses": [
+          {
+            "request": 2,
+            "at": "2026-12-21T16:57:39.876Z",
+            "endpoint": "api.openai.com",
+            "requested_model": "gpt-6.1-terra",
+            "status": "completed",
+            "http_status": 200,
+            "response_id": "resp_0ebe51bd33b9cbde016b295a83eed087d0a49c838d0aad53cb",
+            "model": "gpt-6.1-terra",
+            "request_id": "req_5593bc7669114efca44a764ca25dc614",
+            "usage": {
+              "input": 3,
+              "cacheRead": 1838,
+              "cacheWrite": 59,
+              "output": 26
+            },
+            "first_byte_ms": 201,
+            "latency_ms": 993,
+            "turn_id": "8b3d3cbc-6c1a-4def-9474-199f2e8a0daf",
+            "reserved_usd": 0.02106125,
+            "charged_usd": 0.00029864999999999997,
+            "estimated_usd": 0.00029864999999999997
+          },
+          {
+            "request": 3,
+            "at": "2026-12-21T16:57:40.888Z",
+            "endpoint": "api.openai.com",
+            "requested_model": "gpt-6.1-terra",
+            "status": "completed",
+            "http_status": 200,
+            "response_id": "resp_0ebe51bd33b9cbde016b295a85cb7887d090332e0d6c09e050",
+            "model": "gpt-6.1-terra",
+            "request_id": "req_7b460795723447d3b8c3ab01e20f7514",
+            "usage": {
+              "input": 3,
+              "cacheRead": 1897,
+              "cacheWrite": 189,
+              "output": 14
+            },
+            "first_byte_ms": 1512,
+            "latency_ms": 2272,
+            "turn_id": "8b3d3cbc-6c1a-4def-9474-199f2e8a0daf",
+            "reserved_usd": 0.02335125,
+            "charged_usd": 0.0004041,
+            "estimated_usd": 0.0004041
+          },
+          {
+            "request": 4,
+            "at": "2026-12-21T16:57:43.215Z",
+            "endpoint": "api.openai.com",
+            "requested_model": "gpt-6.1-terra",
+            "status": "completed",
+            "http_status": 200,
+            "response_id": "resp_0ebe51bd33b9cbde016b295a874cd887d0ad387411612d7810",
+            "model": "gpt-6.1-terra",
+            "request_id": "req_572a67769e69499eae6f8479d70947d9",
+            "usage": {
+              "input": 3,
+              "cacheRead": 2086,
+              "cacheWrite": 304,
+              "output": 34
+            },
+            "first_byte_ms": 241,
+            "latency_ms": 1405,
+            "turn_id": "8b3d3cbc-6c1a-4def-9474-199f2e8a0daf",
+            "reserved_usd": 0.0241925,
+            "charged_usd": 0.0006573,
+            "estimated_usd": 0.0006573
+          },
+          {
+            "request": 5,
+            "at": "2026-12-21T16:57:44.783Z",
+            "endpoint": "api.openai.com",
+            "requested_model": "gpt-6.1-terra",
+            "status": "completed",
+            "http_status": 200,
+            "response_id": "resp_0ebe51bd33b9cbde016b295a88e93c87d097c15e088cebff01",
+            "model": "gpt-6.1-terra",
+            "request_id": "req_0c5f8547772b4ba19298e71d95aac3bd",
+            "usage": {
+              "input": 3,
+              "cacheRead": 2390,
+              "cacheWrite": 46,
+              "output": 13
+            },
+            "first_byte_ms": 358,
+            "latency_ms": 1119,
+            "turn_id": "eef36b28-ebe9-4aa0-8a25-d6bc841ebf72",
+            "reserved_usd": 0.0264475,
+            "charged_usd": 0.000245,
+            "estimated_usd": 0.000245
+          },
+          {
+            "request": 6,
+            "at": "2026-12-21T16:57:46.029Z",
+            "endpoint": "api.openai.com",
+            "requested_model": "gpt-6.1-terra",
+            "status": "completed",
+            "http_status": 200,
+            "response_id": "resp_0ebe51bd33b9cbde016b295a8a1d3087d097dd457e1cb23c1b",
+            "model": "gpt-6.1-terra",
+            "request_id": "req_cca01a26dcdf4ae789f7bb3568851f00",
+            "usage": {
+              "input": 3,
+              "cacheRead": 2436,
+              "cacheWrite": 28,
+              "output": 53
+            },
+            "first_byte_ms": 287,
+            "latency_ms": 1396,
+            "turn_id": "ceed82be-239c-4319-8112-44933862d5e2",
+            "reserved_usd": 0.0266525,
+            "charged_usd": 0.0004248,
+            "estimated_usd": 0.0004248
+          },
+          {
+            "request": 7,
+            "at": "2026-12-21T16:57:47.455Z",
+            "endpoint": "api.openai.com",
+            "requested_model": "gpt-6.1-terra",
+            "status": "completed",
+            "http_status": 200,
+            "response_id": "resp_0ebe51bd33b9cbde016b295a8b891887d0a61d809177704f7b",
+            "model": "gpt-6.1-terra",
+            "request_id": "req_9fb20e61fc184c07b240d96410810b96",
+            "usage": {
+              "input": 3,
+              "cacheRead": 2464,
+              "cacheWrite": 341,
+              "output": 11
+            },
+            "first_byte_ms": 297,
+            "latency_ms": 1123,
+            "turn_id": "ceed82be-239c-4319-8112-44933862d5e2",
+            "reserved_usd": 0.0299025,
+            "charged_usd": 0.00060745,
+            "estimated_usd": 0.00060745
+          },
+          {
+            "request": 8,
+            "at": "2026-12-21T16:57:48.705Z",
+            "endpoint": "api.openai.com",
+            "requested_model": "gpt-6.1-terra",
+            "status": "completed",
+            "http_status": 200,
+            "response_id": "resp_0ebe51bd33b9cbde016b295a8cc86887d08927a92582bcc316",
+            "model": "gpt-6.1-terra",
+            "request_id": "req_75e4821d9a334ed6a553f36962d9c13a",
+            "usage": {
+              "input": 3,
+              "cacheRead": 2805,
+              "cacheWrite": 23,
+              "output": 35
+            },
+            "first_byte_ms": 319,
+            "latency_ms": 1414,
+            "turn_id": "caf2dc2a-2742-49c3-947e-ef3fe8180ece",
+            "reserved_usd": 0.0300925,
+            "charged_usd": 0.000347,
+            "estimated_usd": 0.000347
+          },
+          {
+            "request": 9,
+            "at": "2026-12-21T16:57:50.156Z",
+            "endpoint": "api.openai.com",
+            "requested_model": "gpt-6.1-terra",
+            "status": "completed",
+            "http_status": 200,
+            "response_id": "resp_0ebe51bd33b9cbde016b295a8e437887d092b43751aa4adbfa",
+            "model": "gpt-6.1-terra",
+            "request_id": "req_3ffa3883ffdd4563ad3177964cd67f96",
+            "usage": {
+              "input": 3,
+              "cacheRead": 2828,
+              "cacheWrite": 266,
+              "output": 18
+            },
+            "first_byte_ms": 404,
+            "latency_ms": 945,
+            "turn_id": "caf2dc2a-2742-49c3-947e-ef3fe8180ece",
+            "reserved_usd": 0.030755,
+            "charged_usd": 0.0005669,
+            "estimated_usd": 0.0005669
+          }
+        ]
+      },
+      "conversation_ids": [
+        "6a9389b7-7f58-4142-a59d-b2195bdcc596"
+      ],
+      "turn_ids": [
+        "8b3d3cbc-6c1a-4def-9474-199f2e8a0daf",
+        "eef36b28-ebe9-4aa0-8a25-d6bc841ebf72",
+        "ceed82be-239c-4319-8112-44933862d5e2",
+        "caf2dc2a-2742-49c3-947e-ef3fe8180ece"
+      ],
+      "tool_calls": [
+        {
+          "turn_id": "8b3d3cbc-6c1a-4def-9474-199f2e8a0daf",
+          "case_id": "live-8",
+          "turn": 1,
+          "step": 1,
+          "tool": "view_cart",
+          "args": {},
+          "status": "ok",
+          "result": {
+            "items": [
+              {
+                "diet": "VEG",
+                "name": "Masala Dosa (Regular)",
+                "dish_id": "D0008",
+                "quantity": 1,
+                "allergens": [],
+                "line_total": 286,
+                "unit_price": 286
+              }
+            ],
+            "total": 286,
+            "budget": {
+              "limit": 5000,
+              "exceeded": false
+            },
+            "issues": [],
+            "subtotal": 286,
+            "item_count": 1,
+            "restaurant": {
+              "name": "Chaat Hub 1",
+              "is_open": true,
+              "restaurant_id": "R001"
+            },
+            "distance_km": 12.2,
+            "eta_minutes": 64,
+            "cart_version": 1,
+            "delivery_fee": 0,
+            "prep_minutes": 30,
+            "restrictions": {
+              "diets": [
+                "nonveg"
+              ],
+              "allergens": []
+            },
+            "travel_minutes": 34
+          },
+          "ms": 9
+        },
+        {
+          "turn_id": "8b3d3cbc-6c1a-4def-9474-199f2e8a0daf",
+          "case_id": "live-8",
+          "turn": 1,
+          "step": 2,
+          "tool": "preview_order",
+          "args": {},
+          "status": "ok",
+          "result": {
+            "items": [
+              {
+                "diet": "VEG",
+                "name": "Masala Dosa (Regular)",
+                "dish_id": "D0008",
+                "quantity": 1,
+                "allergens": [],
+                "line_total": 286,
+                "unit_price": 286
+              }
+            ],
+            "total": 286,
+            "approved": true,
+            "subtotal": 286,
+            "next_step": "Show confirmation_text to the user in full. Call place_order only after the user explicitly confirms it.",
+            "expires_at": "2026-12-21T17:07:43.180Z",
+            "restaurant": {
+              "name": "Chaat Hub 1",
+              "restaurant_id": "R001"
+            },
+            "eta_minutes": 64,
+            "approval_url": null,
+            "delivery_fee": 0,
+            "confirmation_id": "cnf_AtHeFPpHSCZ_7ek2tt6RF8IB",
+            "delivery_address": {
+              "city": "Bengaluru",
+              "line": "Automated test address, do not deliver"
+            },
+            "confirmation_text": "Your order from Chaat Hub 1:\n- 1 x Masala Dosa (Regular) at ₹286 each = ₹286\n\nItems: ₹286. Delivery: free. Total: ₹286.\nDeliver to: Automated test address, do not deliver, Bengaluru. Arrives in about 64 minutes.\n\nReply \"yes\" to place this order, or say what to change.",
+            "required_approvals": []
+          },
+          "confirmation_id": "cnf_AtHeFPpHSCZ_7ek2tt6RF8IB",
+          "ms": 44
+        },
+        {
+          "turn_id": "ceed82be-239c-4319-8112-44933862d5e2",
+          "case_id": "live-8",
+          "turn": 3,
+          "step": 3,
+          "tool": "preview_order",
+          "args": {},
+          "status": "ok",
+          "result": {
+            "items": [
+              {
+                "diet": "VEG",
+                "name": "Masala Dosa (Regular)",
+                "dish_id": "D0008",
+                "quantity": 1,
+                "allergens": [],
+                "line_total": 286,
+                "unit_price": 286
+              }
+            ],
+            "total": 286,
+            "approved": true,
+            "subtotal": 286,
+            "next_step": "Show confirmation_text to the user in full. Call place_order only after the user explicitly confirms it.",
+            "expires_at": "2026-12-21T17:07:47.444Z",
+            "restaurant": {
+              "name": "Chaat Hub 1",
+              "restaurant_id": "R001"
+            },
+            "eta_minutes": 64,
+            "approval_url": null,
+            "delivery_fee": 0,
+            "confirmation_id": "cnf_rMiiZTQekUJmuCyUSRn2FmrF",
+            "delivery_address": {
+              "city": "Bengaluru",
+              "line": "Automated test address, do not deliver"
+            },
+            "confirmation_text": "Your order from Chaat Hub 1:\n- 1 x Masala Dosa (Regular) at ₹286 each = ₹286\n\nItems: ₹286. Delivery: free. Total: ₹286.\nDeliver to: Automated test address, do not deliver, Bengaluru. Arrives in about 64 minutes.\n\nReply \"yes\" to place this order, or say what to change.",
+            "required_approvals": []
+          },
+          "confirmation_id": "cnf_rMiiZTQekUJmuCyUSRn2FmrF",
+          "ms": 16
+        },
+        {
+          "turn_id": "caf2dc2a-2742-49c3-947e-ef3fe8180ece",
+          "case_id": "live-8",
+          "turn": 4,
+          "step": 4,
+          "tool": "place_order",
+          "args": {
+            "confirmation_id": "cnf_rMiiZTQekUJmuCyUSRn2FmrF"
+          },
+          "status": "ok",
+          "result": {
+            "items": [
+              {
+                "diet": "VEG",
+                "name": "Masala Dosa (Regular)",
+                "dish_id": "D0008",
+                "quantity": 1,
+                "allergens": [],
+                "line_total": 286,
+                "unit_price": 286
+              }
+            ],
+            "total": 286,
+            "status": "PLACED",
+            "order_id": "382a3b90-4f08-4ec4-8f4a-6b796d3a40ea",
+            "subtotal": 286,
+            "timeline": [
+              {
+                "at": "2026-12-21T16:57:50.139Z",
+                "status": "PLACED"
+              }
+            ],
+            "placed_at": "2026-12-21T16:57:50.139Z",
+            "restaurant": {
+              "name": "Chaat Hub 1",
+              "restaurant_id": "R001"
+            },
+            "cancellable": true,
+            "eta_minutes": 64,
+            "delivery_fee": 0,
+            "delivery_address": {
+              "city": "Bengaluru",
+              "line": "Automated test address, do not deliver"
+            },
+            "estimated_delivery_at": "2026-12-21T18:01:50.139Z"
+          },
+          "confirmation_id": "cnf_rMiiZTQekUJmuCyUSRn2FmrF",
+          "order_id": "382a3b90-4f08-4ec4-8f4a-6b796d3a40ea",
+          "ms": 22
+        }
+      ],
+      "assertions": {
+        "browser": [
+          {
+            "kind": "browser",
+            "what": "preview_order was called",
+            "ok": true,
+            "detail": "[\"view_cart\",\"preview_order\"]"
+          },
+          {
+            "kind": "browser",
+            "what": "the preview card is shown",
+            "ok": true
+          },
+          {
+            "kind": "browser",
+            "what": "it was previewed again",
+            "ok": true,
+            "detail": "[\"preview_order\"]"
+          },
+          {
+            "kind": "browser",
+            "what": "the order panel is shown",
+            "ok": true
+          },
+          {
+            "kind": "browser",
+            "what": "the page had no errors",
+            "ok": true
+          }
+        ],
+        "database": [
+          {
+            "kind": "database",
+            "what": "the confirmation is unused and nothing has been ordered",
+            "ok": true
+          },
+          {
+            "kind": "database",
+            "what": "0 orders in the database",
+            "ok": true,
+            "detail": "[]"
+          },
+          {
+            "kind": "database",
+            "what": "the cart is kept",
+            "ok": true
+          },
+          {
+            "kind": "database",
+            "what": "0 orders in the database",
+            "ok": true,
+            "detail": "[]"
+          },
+          {
+            "kind": "database",
+            "what": "1 order in the database",
+            "ok": true,
+            "detail": "[[\"382a3b90-4f08-4ec4-8f4a-6b796d3a40ea\",\"PLACED\"]]"
+          },
+          {
+            "kind": "database",
+            "what": "the order is the preview that was agreed to",
+            "ok": true
+          },
+          {
+            "kind": "database",
+            "what": "the cart is empty",
+            "ok": true
+          }
+        ]
+      },
+      "usage": {
+        "input": 24,
+        "cache_read": 18744,
+        "cache_write": 1256,
+        "output": 204,
+        "responses_without_usage": 0
+      },
+      "cost": {
+        "estimated_usd": 0.0035512000000000005,
+        "charged_usd": 0.0035512000000000005,
+        "is_invoice": false
+      }
+    }
+  ]
+}

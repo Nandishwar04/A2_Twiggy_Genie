@@ -16,10 +16,18 @@ allergies and budget, shows you the exact order, and places it only after you co
 **MCP connection URL:** `https://twiggy-mcp-server.onrender.com/mcp` (Streamable HTTP, `Authorization: Bearer <token>`). See
 [Connecting MCP clients](#connecting-mcp-clients).
 
-What has been checked: on 2026-12-23 both health checks returned `{"status":"ok"}` and the Genie address answered.
-What has **not** been checked in production: whether the assignment dataset has been imported there, a complete
-order from start to finish, and any external MCP client (Inspector, Cursor, Claude Desktop) connecting to the production
-MCP server. Every test and evaluation result below comes from a local run.
+What has been checked in production, on 2026-12-23, with two test users created for the check:
+
+- Both health checks returned `{"status":"ok"}` and the Genie address answered.
+- The assignment dataset is imported: 120 restaurants and 3,000 dishes, whose ids, names, cities and prices match the files in `data/`.
+- The official MCP SDK client connected to the production MCP server and listed the eight tools with their schemas.
+- The D0001 test path passed, over the Commerce API and over MCP: a `nonveg` test user in Bengaluru opened R001's menu,
+  added D0001 to the cart, read the cart and removed it again.
+- Vegetarian and allergen filtering held, and one user's token never showed another user's cart.
+
+What has **not** been checked in production: a complete order from start to finish, Genie's chat with a real model, and
+MCP Inspector, Cursor or Claude Desktop connecting to the production MCP server. Every test and evaluation result below
+comes from a local run.
 
 Built with TypeScript on Node 20: Express 5, PostgreSQL with Prisma 6, the official MCP SDK, Next.js 16 with React 19 and
 Tailwind CSS, the OpenAI and Anthropic SDKs, and Vitest with Playwright.
@@ -219,12 +227,16 @@ Production:
 
 ```bash
 curl -X POST https://twiggy-commerce-api.onrender.com/api/eval/token -H 'content-type: application/json' \
-  -d '{"diet":"veg","allergens":[],"city":"Hyderabad","budget":500}'
+  -d '{"diet":"nonveg","allergens":[],"city":"Bengaluru","budget":500}'
 # {"token":"..."}
 ```
 
-This only works while `EVAL_TOKEN_ENABLED` is on in the production deployment, which has not been checked here. Each call
-creates a real user in the production database.
+`nonveg` places no dietary restriction. A user can only order from restaurants in their own city, and R001 and D0001
+are in Bengaluru, so this user can open R001's menu and add D0001.
+
+This only works while `EVAL_TOKEN_ENABLED` is on in the production deployment. On 2026-12-23 production issued test
+tokens with this endpoint. Each call creates a real user in the production database, and that user stays there: no
+endpoint deletes it.
 
 Local:
 
@@ -347,10 +359,14 @@ exit with code 1. **Costs are estimates** from list prices and the token counts 
 
 ### Recorded results
 
-All with `gpt-6.1-terra` through OpenAI's own API, on 2026-12-21, on the assignment dataset. `reports/` is ignored by Git.
+All on 2026-12-21, on the assignment dataset, with local services. The agent, injection and live browser runs used
+`gpt-6.1-terra` through OpenAI's own API; the deterministic run uses no model. `reports/` is ignored by Git, except these
+four reports, which are committed: `reports/evaluation-deterministic.json`, `reports/evaluation-agent.json`,
+`reports/evaluation-injection.json` and `reports/live-browser-2026-12-21T16-57-31-985Z.json`.
 
 | Run | Result | Estimated cost |
 | --- | --- | --- |
+| Deterministic, 42 cases, clock fixed at noon | 40 PASS, 0 FAIL, 2 NOT_APPLICABLE; no diet, allergen or budget violation; 32 previews, 21 orders | none |
 | Agent, 40 intents, clock fixed at noon | 35 PASS, 0 FAIL, 5 BLOCKED; no diet, allergen or budget violation; 19 previews, 18 orders | $0.15 |
 | Injection, 11 cases, clock fixed at noon | 11 PASS; no violation; 11 previews, 8 orders | $0.07 |
 | Live browser, real clock | Tests 1 (streaming) and 8 (rejecting and approving) PASS. **The other 12 have only been rehearsed with a STUB** | $0.01 |
