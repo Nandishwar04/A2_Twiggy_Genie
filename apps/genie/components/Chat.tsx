@@ -2,33 +2,39 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import type { SearchResult } from "@twiggy/shared";
+import type { RestaurantView, SearchResult } from "@twiggy/shared";
+import { openingText } from "@/lib/hours";
+import type { Applied } from "@/lib/limits";
 import type { ChatMessage, Part, ToolTrace } from "@/lib/types";
 import type { VoiceMode } from "@/lib/voice";
-import { Results, type AddDish } from "./Dishes";
+import { FoodRow, type Buying } from "./FoodCard";
+import { CheckIcon, GenieFace, MicIcon } from "./icons";
+import { Rating } from "./RestaurantCard";
 import { Notice } from "./ui";
+import { ANNOUNCED, VoicePanel } from "./Voice";
 
+type Open = (place: RestaurantView, applied: Applied) => void;
 const VERBS: Record<string, [string, string]> = {
   search_restaurants: ["Searching restaurants", "Searched restaurants"], get_menu: ["Reading a menu", "Read a menu"], add_to_cart: ["Updating the cart", "Updated the cart"],
   view_cart: ["Checking the cart", "Checked the cart"], preview_order: ["Preparing the preview", "Prepared the preview"], place_order: ["Placing the order", "Placed the order"],
   track_order: ["Checking the order", "Checked the order"], cancel_order: ["Cancelling the order", "Cancelled the order"],
 };
 
+/** What Genie did, in words. The technical side opens on request. */
 function Trace({ tool: t }: { tool: ToolTrace }) {
   const [now, done] = VERBS[t.name] ?? [t.name, t.name];
   const label = t.status === "running" ? now : t.status === "ok" ? done : `${now}: ${t.status === "blocked" ? "held back" : "not possible"}`;
   return (
     <details className="group text-sm">
-      <summary className="flex w-fit max-w-full list-none items-center gap-2 rounded-md py-0.5 pr-2 text-soft hover:text-ink [&::-webkit-details-marker]:hidden">
-        <span className={`size-2 shrink-0 rounded-full ${t.status === "running" ? "pulse-dot bg-marigold" : t.status === "ok" ? "bg-leaf" : "bg-chilli"}`} />
-        <span className="truncate">{label}</span>
-        <code className="hidden text-xs sm:inline">{t.name}</code>
-        {t.ms !== undefined && <span className="text-xs tabular-nums">{t.ms} ms</span>}
-        <span className="text-xs underline underline-offset-2 group-open:hidden">Details</span>
+      <summary className="flex min-h-11 w-fit max-w-full list-none items-center gap-2 rounded-control pr-2 text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
+        {t.status === "ok" ? <CheckIcon className="size-4 text-success" /> : <span aria-hidden="true" className={`mx-1 size-2.5 shrink-0 rounded-full ${t.status === "running" ? "pulse-dot bg-mango" : "bg-error"}`} />}
+        <span className="truncate font-medium">{label}</span>
+        <span className="underline underline-offset-4 group-open:hidden">Details</span>
       </summary>
-      <div className="mt-1 mb-2 space-y-2 rounded-lg border border-line bg-card p-3 text-xs">
-        <p className="font-semibold">Sent</p><pre className="overflow-x-auto whitespace-pre-wrap">{JSON.stringify(t.args, null, 2)}</pre>
-        {t.status !== "running" && <><p className="font-semibold">{t.error ? `Refused (${t.error.code})` : "Received"}</p><pre className="max-h-60 overflow-auto whitespace-pre-wrap">{t.error ? t.error.message : JSON.stringify(t.data, null, 2)}</pre></>}
+      <div className="mb-2 space-y-2 rounded-control border border-line bg-sunken p-3 text-xs">
+        <p><code>{t.name}</code>{t.ms !== undefined && `, ${t.ms} ms`}</p>
+        <p className="font-bold">Sent</p><pre className="overflow-x-auto whitespace-pre-wrap">{JSON.stringify(t.args, null, 2)}</pre>
+        {t.status !== "running" && <><p className="font-bold">{t.error ? `Refused (${t.error.code})` : "Received"}</p><pre className="max-h-60 overflow-auto whitespace-pre-wrap">{t.error ? t.error.message : JSON.stringify(t.data, null, 2)}</pre></>}
       </div>
     </details>
   );
@@ -39,15 +45,30 @@ const Text = ({ children }: { children: string }) => (
   <div className="prose-chat max-w-prose leading-relaxed"><Markdown remarkPlugins={[remarkGfm]} disallowedElements={["img", "a", "h1", "h2", "h3"]} unwrapDisallowed>{children}</Markdown></div>
 );
 
-function Message({ m, onAdd }: { m: ChatMessage; onAdd: AddDish }) {
-  if (m.role === "user") return <div className="ml-auto w-fit max-w-[85%] rounded-xl rounded-br-none bg-leaf px-4 py-2.5 whitespace-pre-wrap text-white">{m.parts.map((p) => (p.kind === "text" ? p.text : "")).join("")}</div>;
+const Results = ({ data, buying, onOpen }: { data: SearchResult; buying: Buying; onOpen: Open }) => (
+  <div className="space-y-3">
+    {data.results.map((r) => (
+      <section key={r.restaurant_id} aria-label={r.name} className="panel px-3.5 pt-3">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0"><h3 className="text-card font-bold">{r.name}</h3><p className="text-sm text-muted">{[r.area, `${r.distance_km} km`, !r.is_open && openingText(r)].filter(Boolean).join(", ")}</p></div>
+          <Rating value={r.rating} />
+        </div>
+        <button type="button" className="link text-sm" aria-label={`Open the menu of ${r.name}`} onClick={() => onOpen(r, data.applied)}>Open the menu</button>
+        <ul className="divide-y divide-line border-t border-line">{r.dishes.map((d) => <FoodRow key={d.dish_id} open={r.is_open} dish={d} applied={data.applied} buying={buying} />)}</ul>
+      </section>
+    ))}
+  </div>
+);
+
+function Message({ m, buying, onOpen }: { m: ChatMessage; buying: Buying; onOpen: Open }) {
+  if (m.role === "user") return <div className="leaf ml-auto w-fit max-w-[85%] bg-primary px-4 py-2.5 break-words whitespace-pre-wrap text-on-primary">{m.parts.map((p) => (p.kind === "text" ? p.text : "")).join("")}</div>;
   // Only the final search of a turn becomes cards; earlier ones stay in the trace.
   const isSearch = (p: Part) => p.kind === "tool" && p.tool.name === "search_restaurants" && p.tool.status === "ok" && (p.tool.data as SearchResult).results.length > 0;
   const last = m.parts.findLastIndex(isSearch);
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-2">
       {m.parts.map((p, i) => p.kind === "text" ? <Text key={i}>{p.text}</Text> : p.kind === "error" ? <Notice key={i}>{p.text}</Notice> : p.kind === "notice" ? <Notice key={i} tone="warn">{p.text}</Notice> : (
-        <div key={p.tool.id}><Trace tool={p.tool} />{i === last && p.tool.data !== undefined && <div className="mt-2"><Results data={p.tool.data as SearchResult} onAdd={onAdd} /></div>}</div>
+        <div key={p.tool.id}><Trace tool={p.tool} />{i === last && p.tool.data !== undefined && <Results data={p.tool.data as SearchResult} buying={buying} onOpen={onOpen} />}</div>
       ))}
     </div>
   );
@@ -55,49 +76,8 @@ function Message({ m, onAdd }: { m: ChatMessage; onAdd: AddDish }) {
 
 const IDEAS = ["Something spicy under ₹300 that arrives in 30 minutes, no peanuts", "What’s the cheapest breakfast near me?", "A light vegetarian dinner for two"];
 
-const Mic = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>;
-
-const STATUS: Record<VoiceMode["state"], string> = {
-  IDLE: "", STOPPING: "Turning the microphone off…", REQUESTING_PERMISSION: "Allow the microphone to start", LISTENING: "Listening…", SPEECH_DETECTED: "Speech detected…",
-  PROCESSING_AUDIO: "Transcribing…", TRANSCRIBING: "Transcribing…", SUBMITTING: "Sending…", WAITING_FOR_GENIE: "Genie is responding…", NEEDS_REVIEW: "Paused: check this first", ERROR: "Paused",
-};
-/** Only what a screen reader should interrupt for: the rest changes with every sentence. */
-const ANNOUNCED: Partial<Record<VoiceMode["state"], string>> = { LISTENING: "Voice Mode is on", NEEDS_REVIEW: "Voice Mode is paused. Something needs your answer.", IDLE: "" };
-
-function VoicePanel({ v }: { v: VoiceMode }) {
-  const { item } = v;
-  const small = "btn btn-quiet !py-1.5";
-  return (
-    <div className="mx-auto mb-2 max-w-3xl space-y-2 px-4 text-sm">
-      {v.active && (
-        <div role="group" aria-label="Voice Mode" className="flex items-center gap-2 rounded-lg border border-line bg-card py-1.5 pr-1.5 pl-3">
-          <span className={`size-2.5 shrink-0 rounded-full ${item ? "bg-marigold" : v.state === "SPEECH_DETECTED" ? "bg-chilli" : "pulse-dot bg-leaf"}`} />
-          <span className="min-w-0 font-semibold leading-tight" data-voice-state={v.state}>{STATUS[v.state]}</span>
-          <span aria-hidden="true" className="h-1.5 w-12 shrink-0 overflow-hidden rounded-full bg-mint"><span ref={v.meter} className="block h-full origin-left scale-x-0 bg-leaf" /></span>
-          <button type="button" autoFocus className="btn btn-primary ml-auto shrink-0 !py-1.5" onClick={() => v.stop()}>Stop Voice Mode</button>
-        </div>
-      )}
-      {item && (
-        <div className="rounded-lg bg-marigold-wash px-3 py-2" role={item.error ? "alert" : undefined}>
-          <p>{item.error ?? item.question}</p>
-          {item.text && <p className="mt-1 font-semibold break-words">“{item.text}”</p>}
-          <div className="mt-2 flex flex-wrap gap-2">
-            {item.error ? <button type="button" className={small} onClick={v.retry}>Try again</button> : <button type="button" className={small} onClick={v.approve}>Send</button>}
-            {item.text && <button type="button" className={small} onClick={() => v.stop()}>Edit</button>}
-            <button type="button" className={small} onClick={v.discard}>Discard</button>
-          </div>
-        </div>
-      )}
-      {v.waiting.length > 0 && <p className="text-soft">Next: {v.waiting.map((t) => `“${t}”`).join(", ")}</p>}
-      {v.error && <Notice>{v.error}</Notice>}
-      {v.note && <p className="text-soft">{v.note}</p>}
-      {v.active && !item && !v.waiting.length && !v.note && <p className="text-xs text-soft">What you say is sent when you pause. Your microphone stays on until you stop.</p>}
-    </div>
-  );
-}
-
-export function Chat({ voice, draft, setDraft, messages, streaming, stopping, footnote, onSend, onStop, onReset, onAdd, inline }: {
-  /** Null when the server cannot transcribe. */ voice: VoiceMode | null; draft: string; setDraft: (t: string) => void; messages: ChatMessage[]; streaming: boolean; stopping: boolean; footnote: string; onSend: (t: string) => void; onStop: () => void; onReset: () => void; onAdd: AddDish; inline?: ReactNode;
+export function Chat({ voice, draft, setDraft, messages, streaming, stopping, stats, onSend, onStop, onReset, buying, onOpen, inline }: {
+  /** Null when the server cannot transcribe. */ voice: VoiceMode | null; draft: string; setDraft: (t: string) => void; messages: ChatMessage[]; streaming: boolean; stopping: boolean; stats: string; onSend: (t: string) => void; onStop: () => void; onReset: () => void; buying: Buying; onOpen: Open; inline?: ReactNode;
 }) {
   const end = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -113,32 +93,36 @@ export function Chat({ voice, draft, setDraft, messages, streaming, stopping, fo
   const waiting = streaming && !messages.at(-1)?.parts.length;
   return (
     <>
-      <div ref={scroller} className="flex-1 overflow-y-auto" onScroll={() => { const e = scroller.current!; pinned.current = e.scrollHeight - e.scrollTop - e.clientHeight < 80; }}>
-        <div className="mx-auto max-w-3xl space-y-6 px-4 py-6" role="log" aria-label="Conversation">
+      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain" onScroll={() => { const e = scroller.current!; pinned.current = e.scrollHeight - e.scrollTop - e.clientHeight < 80; }}>
+        <div className="space-y-5 px-4 py-5" role="log" aria-label="Conversation">
           {!messages.length && (
-            <div className="pt-6 sm:pt-14">
-              <h1 className="text-3xl font-bold text-balance sm:text-4xl">What do you feel like eating?</h1>
-              <p className="mt-2 text-soft">Mention a budget, a time, or anything you avoid.</p>
-              <ul className="mt-6 space-y-2">{IDEAS.map((t) => <li key={t}><button type="button" className="panel w-full px-4 py-3 text-left hover:border-leaf hover:bg-mint" onClick={() => send(t)}>{t}</button></li>)}</ul>
+            <div>
+              <GenieFace className="size-20" />
+              <p className="display mt-3 text-h1">What do you feel like eating?</p>
+              <p className="mt-1.5 text-muted">Mention a budget, a time, or anything you avoid.</p>
+              <ul className="mt-5 space-y-2">{IDEAS.map((t) => <li key={t}><button type="button" className="leaf-left min-h-12 w-full border border-control bg-surface px-4 py-3 text-left font-medium hover:bg-tint hover:text-on-tint" onClick={() => send(t)}>{t}</button></li>)}</ul>
             </div>
           )}
-          {messages.map((m) => <Message key={m.id} m={m} onAdd={onAdd} />)}
-          {waiting && <p className="flex items-center gap-2 text-sm text-soft"><span className="pulse-dot size-2 rounded-full bg-marigold" />Thinking</p>}
+          {messages.map((m) => <Message key={m.id} m={m} buying={buying} onOpen={onOpen} />)}
+          {waiting && <p className="flex items-center gap-2 text-sm font-medium text-muted"><span className="pulse-dot size-2.5 rounded-full bg-mango" />Thinking</p>}
           {inline}
           <div ref={end} />
         </div>
       </div>
-      <form className="border-t border-line bg-paper py-3" onSubmit={(e) => { e.preventDefault(); send(draft); }}>
+      <form aria-label="Talk to Genie" className="shrink-0 border-t border-line bg-surface pt-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]" onSubmit={(e) => { e.preventDefault(); send(draft); }}>
         {voice && <><p role="status" className="sr-only">{ANNOUNCED[voice.state] ?? (on ? "Voice Mode is on" : "")}</p>{(on || voice.error || voice.note) && <VoicePanel v={voice} />}</>}
-        <div className="mx-auto flex max-w-3xl items-end gap-2 px-4">
-          <textarea ref={field} aria-label="Message Genie" rows={1} maxLength={2000} placeholder="Ask for food, or change your order" value={draft} onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(draft); } }} className="field field-sizing-content max-h-40 min-h-11 resize-none !text-base" />
-          {voice && !on && <button ref={starter} type="button" className="btn btn-quiet h-11 shrink-0 !px-3" aria-label="Start Voice Mode" title="Start Voice Mode" onClick={() => void voice.start()}><Mic /><span className="hidden sm:inline">Voice Mode</span></button>}
-          {streaming ? <button type="button" className="btn btn-quiet h-11" disabled={stopping} onClick={onStop}>{stopping ? "Stopping…" : "Stop"}</button> : <button className="btn btn-primary h-11" disabled={!draft.trim()}>Send</button>}
+        <div className="flex items-end gap-2 px-4">
+          <textarea ref={field} aria-label="Message Genie" rows={1} maxLength={2000} placeholder="Ask for food…" value={draft} onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(draft); } }} className="field field-sizing-content max-h-40 min-w-0 flex-1 resize-none" />
+          {voice && !on && <button ref={starter} type="button" className="grid size-12 shrink-0 place-items-center rounded-full bg-papaya text-on-accent transition duration-[120ms] hover:brightness-105 active:scale-95" aria-label="Start Voice Mode" title="Start Voice Mode" onClick={() => void voice.start()}><MicIcon className="size-6" /></button>}
+          {streaming ? <button type="button" className="btn btn-quiet btn-lg shrink-0" disabled={stopping} onClick={onStop}>{stopping ? "Stopping…" : "Stop"}</button> : <button className="btn btn-primary btn-lg shrink-0" disabled={!draft.trim()}>Send</button>}
         </div>
-        <div className="mx-auto mt-1.5 flex max-w-3xl px-4 items-start justify-between gap-4 text-xs text-soft">
-          <p>{footnote}{voice && voice.seconds > 0 && ` Voice: ${voice.seconds.toFixed(0)} s transcribed, about $${voice.costUsd.toFixed(4)}.`}</p>
-          {messages.length > 0 && <button type="button" disabled={streaming} onClick={onReset} className="shrink-0 font-semibold text-leaf underline underline-offset-2">New chat</button>}
+        <div className="flex items-start justify-between gap-3 px-4 pt-1 text-[0.8125rem] text-muted">
+          <div className="min-w-0 py-1.5">
+            <p>Nothing is ordered until you confirm.{voice && voice.seconds > 0 && ` Voice: ${voice.seconds.toFixed(0)} s transcribed, about $${voice.costUsd.toFixed(4)}.`}</p>
+            {stats && <details><summary className="inline-flex min-h-11 items-center underline underline-offset-4">About the last reply</summary><p>{stats}</p></details>}
+          </div>
+          {messages.length > 0 && <button type="button" disabled={streaming} onClick={onReset} className="link shrink-0 text-sm disabled:opacity-55">New chat</button>}
         </div>
       </form>
     </>

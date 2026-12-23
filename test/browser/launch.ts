@@ -51,7 +51,8 @@ export async function launch(schema: string, model: ModelEnv, data?: Parameters<
       page.on("pageerror", (e) => errors.push(e.message));
       return page;
     };
-    const visit = async () => { const page = await tab(); await page.goto(url); await page.getByText("Loading your cart…").waitFor({ state: "hidden" }); return page; };
+    /** The page opens on the food. Tests that talk to Genie open its panel first, as a person would. */
+    const visit = async (genie = false) => { const page = await tab(); await page.goto(url); await page.getByText("Loading your cart…").waitFor({ state: "hidden" }); if (genie) await openGenie(page); return page; };
     const db = {
       cart: async () => (await stack.prisma.cartItem.findMany({ where: { cart: { userId: id } }, orderBy: { addedAt: "asc" } })).map((i) => [i.dishId, i.quantity]),
       cartVersion: async () => (await stack.prisma.cart.findUniqueOrThrow({ where: { userId: id } })).version,
@@ -67,6 +68,8 @@ export async function launch(schema: string, model: ModelEnv, data?: Parameters<
 export type BrowserStack = Awaited<ReturnType<typeof launch>>;
 export type Session = Awaited<ReturnType<BrowserStack["open"]>>;
 
+export const openGenie = async (p: Page) => { await p.getByRole("button", { name: "Ask Genie", exact: true }).click(); await p.getByLabel("Message Genie").waitFor(); };
+export const closeGenie = (p: Page) => p.getByRole("button", { name: "Close Genie" }).click();
 export const side = (p: Page) => p.getByRole("complementary", { name: "Cart and order" });
 export const card = (p: Page) => side(p).getByRole("region", { name: "Order preview" });
 export const tracking = (p: Page) => side(p).getByRole("region", { name: "Order tracking" });

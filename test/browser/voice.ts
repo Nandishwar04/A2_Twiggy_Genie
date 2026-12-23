@@ -8,6 +8,8 @@ import { startLlmStub, type SpeechStep, type Step, type StubView } from "../llm-
 import { chat, startBrowserStack, type BrowserStack } from "./harness";
 
 export const wait = { timeout: 10_000 };
+/** The part of the panel with the message box, where Voice Mode reports. */
+export const talkForm = (p: Page) => p.getByRole("form", { name: "Talk to Genie" });
 export const box = (p: Page) => p.getByLabel("Message Genie");
 export const startVoice = (p: Page) => p.getByRole("button", { name: "Start Voice Mode" });
 export const stopVoice = (p: Page) => p.getByRole("button", { name: "Stop Voice Mode" });
@@ -66,7 +68,7 @@ export async function startVoiceStack(schema: string, script: (v: StubView) => S
   const visit = async (profile: Parameters<BrowserStack["open"]>[0] = {}, kind: "granted" | "refused" = "granted") => {
     const me = await b.open(profile);
     await me.context.addInitScript(microphone, kind);
-    return { me, p: await me.visit() };
+    return { me, p: await me.visit(true) };
   };
   return { b, stub, speech, talk, say, ask, visit, close: async () => { await b.close(); await stub.close(); } };
 }

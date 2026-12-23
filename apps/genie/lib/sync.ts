@@ -12,3 +12,5 @@ export const describes = (p: PreviewView, c: CartView) => {
   const lines = (x: { items: CartView["items"] }) => JSON.stringify(x.items.map((i) => [i.dish_id, i.quantity, i.unit_price]).sort());
   return p.restaurant.restaurant_id === c.restaurant?.restaurant_id && p.total === c.total && lines(p) === lines(c);
 };
+
+export const isActive = (o: OrderView) => o.status !== "DELIVERED" && o.status !== "CANCELLED";

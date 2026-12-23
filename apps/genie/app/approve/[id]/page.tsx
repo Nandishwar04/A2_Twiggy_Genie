@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AppError, type PreviewView } from "@twiggy/shared";
-import { ApproveOnly } from "@/components/Checkout";
+import { ApproveOnly } from "@/components/Preview";
 import { Logo } from "@/components/ui";
 import { commerce, currentUser, getToken } from "@/lib/server";
 
@@ -16,11 +16,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     problem = e instanceof AppError ? e.message : "This order could not be loaded.";
   }
   return (
-    <main className="mx-auto max-w-md px-5 py-10">
+    <main className="mx-auto max-w-md px-4 py-8">
       <Logo />
-      <h1 className="mt-8 mb-4 text-2xl font-bold">Approve this total</h1>
-      {preview ? <ApproveOnly preview={preview} /> : <p className="panel p-4 text-soft">{problem}</p>}
-      <Link href="/" className="mt-6 inline-block text-sm font-semibold text-leaf underline underline-offset-4">Back to Genie</Link>
+      <h1 className="mt-8 mb-4 text-h1 font-bold">Approve this total</h1>
+      {preview ? <ApproveOnly preview={preview} /> : <p className="panel p-4 text-muted">{problem}</p>}
+      <Link href="/" className="link mt-4">Back to Twiggy</Link>
     </main>
   );
 }

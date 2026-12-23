@@ -93,7 +93,7 @@ async function runOne(s: Scenario, b: BrowserStack, pick: Picks, o: SuiteOptions
   try {
     const renamed = await me.user.patch("/api/profile", { name: `Live Test ${s.id}`, address: TEST_ADDRESS });
     if (renamed.status !== 200) throw new Blocked("the test user could not be prepared");
-    const page: Page = await me.visit();
+    const page: Page = await me.visit(true);
     let sent = 0;
     const settle = async (): Promise<Tool[]> => {
       if (!(await until(async () => { const t = await me.db.turns(); return t.length === sent && t.at(-1)!.finishedAt !== null; }, 120_000))) throw new Failed("the turn was not stored within two minutes");

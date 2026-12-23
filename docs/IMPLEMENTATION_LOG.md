@@ -102,6 +102,15 @@ The first real-model run (`gpt-6.1-terra`, 40/40) was audited and found to give 
 - The longest recording is now 30 seconds instead of 60.
 - All sound in the tests is generated. The detector's values are first guesses until someone tries it in a real room.
 
+## Interface redesigned
+
+- The app opened on an empty chat. It now opens on food, with menus, light and dark themes, and Genie beside it. See DESIGN.md.
+- Fixed: a failed Add on a wide screen opened a dialog that nobody could see and that blocked the page. "No peanuts" said to Genie now also holds on the
+  menu opened from its results. Closed restaurants can be looked at but not ordered from, also at night when all are closed.
+- Existing browser tests changed only in how they reach Genie. `redesign.browser.ts` and `design.test.ts` are new.
+- Generated photographs for all 46 base dishes of the dataset. Anything else gets a drawing.
+- No backend code changed.
+
 ## Waiting on
 
 | Dependency | What it blocks | Next step |

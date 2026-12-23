@@ -12,19 +12,19 @@ export function AuthForm({ next }: { next: string }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   return (
-    <form className="panel p-6" onSubmit={async (e) => {
+    <form className="leaf border border-line bg-surface p-5 sm:p-7" onSubmit={async (e) => {
       e.preventDefault(); setBusy(true); setError("");
       try { await http("POST", "/api/session", { signup, email, password, ...(signup ? profile : {}) }); window.location.assign(next); } catch (x) { setError(errorText(x)); setBusy(false); }
     }}>
-      <h2 className="mb-4 text-xl font-bold">{signup ? "Create your account" : "Sign in"}</h2>
+      <h2 className="mb-5 text-h1 font-bold">{signup ? "Create your account" : "Sign in"}</h2>
       <div className="space-y-4">
-        <label className="block text-sm font-semibold">Email<input className="field mt-1 font-normal" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-        <label className="block text-sm font-semibold">Password<input className="field mt-1 font-normal" type="password" required minLength={signup ? 8 : 1} autoComplete={signup ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
-          {signup && <span className="mt-1 block text-xs font-normal text-soft">At least 8 characters</span>}</label>
+        <label className="block text-sm font-bold">Email<input className="field mt-1 font-normal" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+        <label className="block text-sm font-bold">Password<input className="field mt-1 font-normal" type="password" required minLength={signup ? 8 : 1} autoComplete={signup ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
+          {signup && <span className="mt-1 block text-sm font-normal text-muted">At least 8 characters</span>}</label>
         {signup && <ProfileFields value={profile} onChange={setProfile} />}
         {error && <Notice>{error}</Notice>}
-        <button className="btn btn-primary w-full" disabled={busy}>{busy ? "One moment…" : signup ? "Create account" : "Sign in"}</button>
-        <button type="button" className="w-full text-sm font-semibold text-leaf underline underline-offset-4" onClick={() => { setSignup(!signup); setError(""); }}>
+        <button className="btn btn-primary btn-lg w-full" disabled={busy}>{busy ? "One moment…" : signup ? "Create account" : "Sign in"}</button>
+        <button type="button" className="link w-full justify-center" onClick={() => { setSignup(!signup); setError(""); }}>
           {signup ? "I already have an account" : "Create an account"}
         </button>
       </div>

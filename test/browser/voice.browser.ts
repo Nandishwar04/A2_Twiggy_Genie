@@ -2,8 +2,8 @@
 import type { Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { RATE, decodeWav } from "../../apps/genie/lib/wav";
-import type { Session } from "./harness";
-import { asked, box, micOff, reaches, sees, startVoice, startVoiceStack, state, stopVoice, wait } from "./voice";
+import { closeGenie, openGenie, type Session } from "./harness";
+import { asked, box, micOff, reaches, sees, startVoice, startVoiceStack, state, stopVoice, talkForm, wait } from "./voice";
 
 let v: Awaited<ReturnType<typeof startVoiceStack>>; let me: Session;
 let gate = Promise.resolve(); let letGo = () => {};
@@ -12,7 +12,7 @@ afterAll(async () => { letGo(); await v?.close(); });
 afterEach(async () => { letGo(); const errors = me?.errors; await me?.close(); expect(errors).toEqual([]); });
 const visit = async (...a: Parameters<typeof v.visit>) => { const s = await v.visit(...a); me = s.me; return s.p; };
 const listen = async (...a: Parameters<typeof v.visit>) => { const p = await visit(...a); await startVoice(p).click(); await reaches(p, "LISTENING"); return p; };
-const alert = (p: Page, text: string | RegExp) => p.locator("form").getByRole("alert").getByText(text).waitFor(wait);
+const alert = (p: Page, text: string | RegExp) => talkForm(p).getByRole("alert").getByText(text).waitFor(wait);
 const said = async () => (await me.db.messages()).filter((m) => m.role === "user").map((m) => m.parts[0]!.text);
 
 describe("STUB: hands-free conversation", () => {
@@ -49,9 +49,9 @@ describe("STUB: hands-free conversation", () => {
     expect(await me.db.turns()).toEqual([]); await p.getByRole("button", { name: "Edit" }).click();
     expect(await box(p).inputValue()).toBe("ek paneer brownie"); expect(await box(p).evaluate((e: any) => e === e.ownerDocument.activeElement)).toBe(true); expect(await micOff(p)).toBe(true);
   });
-  it("turns off when the chat is left, keeping unsent words, and stays off after a reload", async () => {
+  it("turns off when Genie is closed, keeping unsent words, and stays off after a reload", async () => {
     const p = await listen(); await v.say(p, "wait for me", { logprobs: [{ logprob: -2 }] }); await reaches(p, "NEEDS_REVIEW");
-    await p.getByRole("tab", { name: "Browse" }).click(); expect(await micOff(p)).toBe(true); await p.getByRole("tab", { name: "Genie" }).click(); expect(await box(p).inputValue()).toBe("wait for me");
+    await closeGenie(p); await expect.poll(() => micOff(p), wait).toBe(true); await openGenie(p); expect(await box(p).inputValue()).toBe("wait for me");
     await startVoice(p).click(); await reaches(p, "LISTENING"); await p.reload(); await startVoice(p).waitFor(wait); expect([await state(p), await asked(p)]).toEqual([null, 0]);
   });
   it("fits a phone", async () => {
@@ -75,7 +75,7 @@ describe("STUB: when Voice Mode cannot go on", () => {
   });
   it("keeps the recording when transcription fails, and tries again only when asked", async () => {
     const p = await listen(); const before = v.stub.heard.length; await v.say(p, "", { status: 500, error: { message: "Bearer abc sk-secret123" } }); await alert(p, "I couldn’t turn that into text");
-    expect(await p.locator("form").innerText()).not.toMatch(/secret|Bearer/); await p.waitForTimeout(700); expect(v.stub.heard.length - before).toBe(1);
+    expect(await talkForm(p).innerText()).not.toMatch(/secret|Bearer/); await p.waitForTimeout(700); expect(v.stub.heard.length - before).toBe(1);
     v.speech.next = { text: "Cart dikhao." }; await p.getByRole("button", { name: "Try again" }).click(); await sees(p, "You said: Cart dikhao."); expect(await said()).toEqual(["Cart dikhao."]);
     expect(v.b.log()).toContain("transcription failed: 500"); expect(v.b.log()).not.toMatch(/sk-secret|Bearer abc|stub-not-a-key|Cart dikhao/);
   });

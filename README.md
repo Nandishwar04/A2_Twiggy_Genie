@@ -12,7 +12,7 @@ allergies and budget, shows you the exact order, and places it only after you co
 Built with TypeScript on Node 20: Express 5, PostgreSQL with Prisma 6, the official MCP SDK, Next.js 16 with React 19 and
 Tailwind CSS, the OpenAI and Anthropic SDKs, and Vitest with Playwright.
 
-Design and reasoning: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Build history: [docs/IMPLEMENTATION_LOG.md](docs/IMPLEMENTATION_LOG.md).
+Design and reasoning: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Interface: [docs/DESIGN.md](docs/DESIGN.md). Build history: [docs/IMPLEMENTATION_LOG.md](docs/IMPLEMENTATION_LOG.md).
 
 ## Quick start
 
@@ -59,8 +59,8 @@ your shell take precedence over `.env`**, so an old key in your shell profile wi
 
 ### Voice Mode
 
-Press **Voice Mode** beside the message box once, then just talk, in Hindi, English or a mix. When you pause, what you said is turned into text and
-**sent to Genie without another click**, and it goes on listening until you press **Stop Voice Mode**. Your words appear in the conversation like
+Open Genie, press the microphone beside the message box once, then just talk, in Hindi, English or a mix. When you pause, what you said is turned into text and
+**sent to Genie without another click**, and it goes on listening until you press **Stop** or close Genie. Your words appear in the conversation like
 typed ones, and are treated exactly like them. Genie answers in text. Typing works as before, also while Voice Mode is on.
 
 A detector in your browser finds where speech starts and ends, from how loud it is compared with the background and whether it has a voice's pitch. Speech
@@ -106,7 +106,7 @@ It scores the transcript alone, without the agent: the important words must be t
 Import the assignment dataset first and run this between 10:00 and 23:00 India time.
 
 1. Sign up as a vegetarian in Hyderabad with a budget of ₹1,000 and a peanut allergy.
-2. Ask "Something under ₹300 that arrives in 45 minutes". Open the tool trace to see the search, and what it left out.
+2. The page opens on food. Press **Ask Genie** and ask "Something under ₹300 that arrives in 45 minutes". Open **Details** to see the search, and what it left out.
 3. Genie previews the order and stops. Answer "make it two": the old preview is void and a new one appears.
 4. Say "no": nothing is ordered and the cart stays. Ask to see the order again, then say "yes".
 5. Ask "where is my order?", then "cancel it" within a minute. After that, the kitchen has started and it is refused.
@@ -125,6 +125,7 @@ Import the assignment dataset first and run this between 10:00 and 23:00 India t
 | `npm run test:browser` | Builds Genie and tests it in the installed Chrome (or `CHROME_PATH`). Uses no real model and costs nothing |
 | `npm run test:live` | Plan for testing Genie in Chrome with the real OpenAI model. Sends nothing. With `-- --live` it runs and **costs money**, up to `LIVE_EVAL_BUDGET_USD`. See [docs/LIVE_TESTS.md](docs/LIVE_TESTS.md) |
 | `npm run test:voice` | Measures transcription on your own recordings, see [Voice Mode](#voice-mode). Sends nothing without `--live`, which **costs money** |
+| `npm run food:photos` | Lists missing food pictures with their prompts; `-- <folder>` imports them. See [docs/DESIGN.md](docs/DESIGN.md#food-pictures) |
 | `npm run typecheck` | Type-check everything |
 | `npm run evaluate -- --suite deterministic` | Rule and ordering evaluation. Services must be running |
 | `npm run evaluate -- --suite agent` | LLM evaluation on the sample intents. Services running and a key set. **Costs money** |

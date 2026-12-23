@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 import { AuthForm } from "@/components/AuthForm";
+import { FoodArt } from "@/components/FoodImage";
+import { ThemeButton } from "@/components/ThemePicker";
 import { Logo } from "@/components/ui";
 import { currentUser } from "@/lib/server";
 
@@ -10,14 +12,18 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ n
   const target = next && /^\/approve\/[\w-]+$/.test(next) ? next : "/";
   if (await currentUser()) redirect(target);
   return (
-    <main className="mx-auto grid min-h-dvh max-w-5xl items-center gap-10 px-5 py-10 lg:grid-cols-[1fr_26rem]">
-      <div>
-        <Logo />
-        <h1 className="mt-8 max-w-md text-4xl leading-[1.05] font-bold text-balance sm:text-5xl">Say what you feel like eating.</h1>
-        <p className="mt-4 max-w-md text-lg text-soft">Genie finds it, checks it against your diet and allergies, and shows you the full order. Nothing is placed until you confirm.</p>
-        <p className="panel mt-8 max-w-md rounded-bl-none p-4">“Something spicy under ₹300 that arrives in 30 minutes, no peanuts, I’m vegetarian.”</p>
+    <main className="grid min-h-dvh lg:grid-cols-2">
+      <div className="relative flex flex-col overflow-hidden bg-hero px-5 pt-5 pb-8 text-on-hero sm:px-10 lg:py-10">
+        <div className="flex items-center justify-between"><Logo onHero /><ThemeButton onHero /></div>
+        <div aria-hidden="true" className="absolute -right-24 -bottom-24 hidden size-[26rem] rounded-full bg-papaya lg:block" />
+        <div aria-hidden="true" className="absolute right-64 bottom-52 hidden size-24 rounded-[60%_10%_60%_60%] bg-lime lg:block" />
+        <div aria-hidden="true" className="absolute right-2 bottom-2 hidden w-72 lg:block"><FoodArt shape="rice" /></div>
+        <div className="relative mt-8 max-w-lg lg:mt-20">
+          <h1 className="display text-display text-balance sm:text-[3.5rem]">Good food, found your way.</h1>
+          <p className="mt-4 max-w-md text-lg">Browse what’s cooking nearby, or tell Genie what you’re craving. Every dish is checked against your diet and the allergens it lists. Nothing is placed until you confirm.</p>
+        </div>
       </div>
-      <AuthForm next={target} />
+      <div className="flex items-start justify-center px-4 py-6 sm:px-10 lg:items-center lg:py-10"><div className="w-full max-w-md"><AuthForm next={target} /></div></div>
     </main>
   );
 }

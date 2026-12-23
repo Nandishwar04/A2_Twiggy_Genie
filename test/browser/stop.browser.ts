@@ -3,7 +3,7 @@ import type { Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { withUserLock } from "../../apps/commerce-api/src/context";
 import { STUB_MODEL, startLlmStub, type Step, type StubView } from "../llm-stub";
-import { chat, side, startBrowserStack, tracking, type BrowserStack, type Session } from "./harness";
+import { chat, openGenie, side, startBrowserStack, tracking, type BrowserStack, type Session } from "./harness";
 
 const DOSA = "dev-d-029";
 let b: BrowserStack; let me: Session; let stub: Awaited<ReturnType<typeof startLlmStub>>;
@@ -57,7 +57,7 @@ async function toldTheTruth(p: Page) {
 
 describe("STUB: Stop", () => {
   it("streams word by word, stops a reply part-way, and answers the next message at once", async () => {
-    holdReplies(); me = await b.open(); const p = await me.visit();
+    holdReplies(); me = await b.open(); const p = await me.visit(true);
     await say(p, "a long story"); await sees(p, "Once");
     expect(await chat(p).innerText()).not.toContain("dosa.");
     await stop(p); await sees(p, "Nothing was ordered and your cart was not changed"); await idle(p);
@@ -71,7 +71,7 @@ describe("STUB: Stop", () => {
     expect([await times(p, "a long story"), await times(p, "Nothing was ordered"), await times(p, "You said: hello")]).toEqual([1, 1, 1]);
   });
   it("shows a cart change that was already under way, and asks the model for nothing more", async () => {
-    me = await b.open(); const p = await me.visit(); const before = stub.requests.length; const release = await sayAndHold(p, "check out a dosa");
+    me = await b.open(); const p = await me.visit(true); const before = stub.requests.length; const release = await sayAndHold(p, "check out a dosa");
     try { await sees(p, "Updating the cart"); await stop(p); await p.getByRole("button", { name: "Stopping…" }).waitFor(wait); } finally { await release(); }
     await sees(p, "your cart had already been changed"); await idle(p);
     expect(await side(p).innerText()).toContain("Masala Dosa");
@@ -80,7 +80,7 @@ describe("STUB: Stop", () => {
     expect(await me.db.confirmations()).toEqual([]);
     expect((await me.db.turns())[0]!.status).toBe("CANCELLED");
   });
-  const ready = async () => { me = await b.open(); const p = await me.visit(); await say(p, "check out a dosa"); await sees(p, "Finished preview_order"); await idle(p); return p; };
+  const ready = async () => { me = await b.open(); const p = await me.visit(true); await say(p, "check out a dosa"); await sees(p, "Finished preview_order"); await idle(p); return p; };
   it("never calls an order stopped when it was placed", async () => {
     const p = await ready(); const release = await sayAndHold(p, "yes");
     try { await sees(p, "Placing the order"); await stop(p); await p.getByRole("button", { name: "Stopping…" }).waitFor(wait); } finally { await release(); }
@@ -101,7 +101,7 @@ describe("STUB: Stop", () => {
 
 describe("STUB: typed answers to a preview", () => {
   it("orders nothing after no, and once after yes", async () => {
-    me = await b.open(); const p = await me.visit();
+    me = await b.open(); const p = await me.visit(true);
     await say(p, "check out a dosa"); await sees(p, "Reply \"yes\" to place this order"); await idle(p);
     await say(p, "no"); await sees(p, "You said: no"); await idle(p);
     expect(await me.db.orders()).toEqual([]);
@@ -113,7 +113,7 @@ describe("STUB: typed answers to a preview", () => {
 
 describe("STUB: races", () => {
   it("keeps a message sent while a reload has cut off the reply before it", async () => {
-    holdReplies(); me = await b.open(); const p = await me.visit();
+    holdReplies(); me = await b.open(); const p = await me.visit(true);
     await say(p, "a long story"); await sees(p, "Once");
     await p.reload(); await say(p, "straight after"); await sees(p, "You said: straight after"); await idle(p);
     await expect.poll(roles).toEqual(["user", "assistant", "user", "assistant"]);
@@ -122,18 +122,18 @@ describe("STUB: races", () => {
     expect(await times(p, "straight after")).toBe(2);
   });
   it("shows an order that was being placed when the page was reloaded", async () => {
-    me = await b.open(); const p = await me.visit();
+    me = await b.open(); const p = await me.visit(true);
     await say(p, "check out a dosa"); await sees(p, "Finished preview_order"); await idle(p);
     const release = await sayAndHold(p, "yes");
     try { await sees(p, "Placing the order"); await p.reload(); } finally { await release(); }
     await toldTheTruth(p);
   });
   it("does not lose what is typed or sent while the history is still loading", async () => {
-    me = await b.open(); const first = await me.visit(); await say(first, "earlier"); await sees(first, "You said: earlier"); await idle(first);
+    me = await b.open(); const first = await me.visit(true); await say(first, "earlier"); await sees(first, "You said: earlier"); await idle(first);
     let release!: () => void; const until = new Promise<void>((ok) => { release = ok; });
     const p = await me.tab();
     await p.route("**/api/conversation", async (r) => { const answer = await r.fetch(); await until; await r.fulfill({ response: answer }); }, { times: 1 });
-    await p.goto(b.url);
+    await p.goto(b.url); await openGenie(p);
     await say(p, "too early"); await sees(p, "You said: too early"); await idle(p);
     await p.getByLabel("Message Genie").fill("a draft");
     release(); await sees(p, "You said: earlier");
@@ -144,7 +144,7 @@ describe("STUB: races", () => {
     expect(await b.stack.prisma.conversation.count({ where: { userId: me.id } })).toBe(1);
   });
   it("answers two tabs in turn and keeps both", async () => {
-    me = await b.open(); const [p, q] = [await me.visit(), await me.visit()];
+    me = await b.open(); const [p, q] = [await me.visit(true), await me.visit(true)];
     await Promise.all([say(p, "from one"), say(q, "from two")]);
     await Promise.all([sees(p, "You said: from one"), sees(q, "You said: from two")]);
     await Promise.all([idle(p), idle(q)]);
@@ -157,7 +157,7 @@ describe("STUB: races", () => {
     me = await b.open(); const turn = crypto.randomUUID();
     await me.user.post("/api/turns", { turn_id: turn, message: { id: `q-${turn}`, turn, role: "user", parts: [{ kind: "text", text: "unanswered" }] } });
     await b.stack.prisma.turn.update({ where: { id: turn }, data: { leaseExpiresAt: new Date(0) } });
-    const p = await me.visit(); await sees(p, "This reply was interrupted");
+    const p = await me.visit(true); await sees(p, "This reply was interrupted");
     await say(p, "hello again"); await sees(p, "You said: hello again");
     expect(JSON.stringify(stub.requests.at(-1)!.body.input)).toContain("Your previous reply was interrupted");
   });
