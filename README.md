@@ -3,18 +3,40 @@
 AI-assisted food ordering. You ask for food in plain language; an agent finds it, checks it against your diet,
 allergies and budget, shows you the exact order, and places it only after you confirm.
 
-| Component | Location | Local URL |
-| --- | --- | --- |
-| **Commerce API**: accounts, catalogue, cart, confirmations, orders. Every rule is enforced here. | `apps/commerce-api` | http://localhost:4000 |
-| **MCP server**: eight tools over Streamable HTTP | `apps/mcp-server` | http://localhost:4001/mcp |
-| **Genie**: web app and agent, using those same eight tools | `apps/genie` | http://localhost:3000 |
+> **Live demo: [a2twiggygenie.vercel.app](https://a2twiggygenie.vercel.app)**
+
+## Production deployment
+
+| Component | Location | Hosted on | Production URL | Health check |
+| --- | --- | --- | --- | --- |
+| **Genie**: web app and agent, using the same eight tools as the MCP server | `apps/genie` | Vercel | https://a2twiggygenie.vercel.app | — |
+| **Commerce API**: accounts, catalogue, cart, confirmations, orders. Every rule is enforced here. | `apps/commerce-api` | Render | https://twiggy-commerce-api.onrender.com | https://twiggy-commerce-api.onrender.com/health |
+| **MCP server**: eight tools over Streamable HTTP | `apps/mcp-server` | Render | https://twiggy-mcp-server.onrender.com/mcp | https://twiggy-mcp-server.onrender.com/health |
+
+**MCP connection URL:** `https://twiggy-mcp-server.onrender.com/mcp` (Streamable HTTP, `Authorization: Bearer <token>`). See
+[Connecting MCP clients](#connecting-mcp-clients).
+
+What has been checked: on 2026-12-23 both health checks returned `{"status":"ok"}` and the Genie address answered.
+What has **not** been checked in production: whether the assignment dataset has been imported there, a complete
+order from start to finish, and any external MCP client (Inspector, Cursor, Claude Desktop) connecting to the production
+MCP server. Every test and evaluation result below comes from a local run.
 
 Built with TypeScript on Node 20: Express 5, PostgreSQL with Prisma 6, the official MCP SDK, Next.js 16 with React 19 and
 Tailwind CSS, the OpenAI and Anthropic SDKs, and Vitest with Playwright.
 
 Design and reasoning: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Interface: [docs/DESIGN.md](docs/DESIGN.md). Build history: [docs/IMPLEMENTATION_LOG.md](docs/IMPLEMENTATION_LOG.md).
 
-## Quick start
+## Local development
+
+Running locally starts all three services on your own machine:
+
+| Component | Location | Local URL |
+| --- | --- | --- |
+| **Commerce API**: accounts, catalogue, cart, confirmations, orders. Every rule is enforced here. | `apps/commerce-api` | http://localhost:4000 |
+| **MCP server**: eight tools over Streamable HTTP | `apps/mcp-server` | http://localhost:4001/mcp |
+| **Genie**: web app and agent, using those same eight tools | `apps/genie` | http://localhost:3000 |
+
+### Quick start
 
 Needs Node 20.19 or newer. No Docker and no system Postgres.
 
@@ -193,6 +215,19 @@ like `{"error":{"code","message","details"}}`.
 
 ## Test tokens
 
+Production:
+
+```bash
+curl -X POST https://twiggy-commerce-api.onrender.com/api/eval/token -H 'content-type: application/json' \
+  -d '{"diet":"veg","allergens":[],"city":"Hyderabad","budget":500}'
+# {"token":"..."}
+```
+
+This only works while `EVAL_TOKEN_ENABLED` is on in the production deployment, which has not been checked here. Each call
+creates a real user in the production database.
+
+Local:
+
 ```bash
 curl -X POST http://localhost:4000/api/eval/token -H 'content-type: application/json' \
   -d '{"diet":"veg","allergens":[],"city":"Hyderabad","budget":500}'
@@ -205,24 +240,48 @@ address is enough. Set `EVAL_TOKEN_ENABLED=false` to turn it off.
 
 ## Connecting MCP clients
 
-Get a token as above, or from **Connect apps** in Genie to order as yourself.
+Get a token as above, or from **Connect apps** in Genie to order as yourself. A token belongs to the deployment that issued
+it: use a production token with the production URL and a local token with the local one.
+
+| | URL |
+| --- | --- |
+| Production | `https://twiggy-mcp-server.onrender.com/mcp` |
+| Local | `http://localhost:4001/mcp` |
 
 **MCP Inspector**
 
 ```bash
 npm run inspector
-# Transport: Streamable HTTP. URL: http://localhost:4001/mcp. Header: Authorization: Bearer <token>
+# Production: Transport: Streamable HTTP. URL: https://twiggy-mcp-server.onrender.com/mcp. Header: Authorization: Bearer <token>
+# Local:      Transport: Streamable HTTP. URL: http://localhost:4001/mcp. Header: Authorization: Bearer <token>
 ```
 
 Inspector 0.22 is pinned because newer versions need Node 22.
 
-**Cursor**, in `.cursor/mcp.json`:
+**Cursor**, in `.cursor/mcp.json`. Production:
+
+```json
+{ "mcpServers": { "twiggy": { "url": "https://twiggy-mcp-server.onrender.com/mcp", "headers": { "Authorization": "Bearer <token>" } } } }
+```
+
+Local:
 
 ```json
 { "mcpServers": { "twiggy": { "url": "http://localhost:4001/mcp", "headers": { "Authorization": "Bearer <token>" } } } }
 ```
 
-**Claude Desktop**, in `claude_desktop_config.json`, through the `mcp-remote` bridge:
+**Claude Desktop**, in `claude_desktop_config.json`, through the `mcp-remote` bridge. Production (HTTPS, so no
+`--allow-http`):
+
+```json
+{ "mcpServers": { "twiggy": {
+  "command": "npx",
+  "args": ["-y", "mcp-remote", "https://twiggy-mcp-server.onrender.com/mcp", "--header", "Authorization:${TWIGGY_AUTH}"],
+  "env": { "TWIGGY_AUTH": "Bearer <token>" }
+} } }
+```
+
+Local:
 
 ```json
 { "mcpServers": { "twiggy": {
@@ -233,7 +292,8 @@ Inspector 0.22 is pinned because newer versions need Node 22.
 ```
 
 The server was checked with MCP Inspector's command line and the official SDK client. The Cursor and Claude Desktop
-configurations have not been tried in those apps.
+configurations have not been tried in those apps. All of these checks ran against a local server; no MCP client has
+been tested against the production URL.
 
 ### Tools
 
